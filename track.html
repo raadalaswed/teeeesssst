@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7E2A33">
+<link rel="manifest" href="manifest.json">
+<title>تتبّع الطلب — عطاريات الولاء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{--sumac:#7E2A33;--sumac-deep:#5E1D25;--saffron:#D9952B;--kurkum:#C9A227;--hail:#6B7F4F;--paper:#FAF5EC;--surface:#FFFFFF;--ink:#2B1B16;--muted:#8A776A;--line:#EADFCD;--danger:#B3432E;--shadow:0 6px 22px rgba(94,29,37,.08);--shadow-lg:0 18px 44px rgba(94,29,37,.16);--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color:var(--ink);line-height:1.7}
+h1,h2,h3{font-family:"Aref Ruqaa",serif}
+a{color:inherit;text-decoration:none}
+.spice-bar{height:6px;background:linear-gradient(90deg,var(--sumac),var(--saffron) 38%,var(--kurkum) 62%,var(--hail));background-size:200% 100%;animation:flow 9s ease-in-out infinite}
+@keyframes flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+header{position:sticky;top:0;z-index:60;background:rgba(250,245,236,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:760px;margin:0 auto;padding:11px 18px;display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:42px;height:42px;border-radius:11px;background:radial-gradient(circle at 32% 28%,var(--saffron),var(--sumac) 78%);display:grid;place-items:center;color:#fff;font-family:"Aref Ruqaa";font-size:1.35rem}
+.brand h1{font-size:1.16rem;color:var(--sumac);line-height:1}
+.brand small{font-size:.66rem;color:var(--muted);font-weight:500}
+.back-link{font-size:.9rem;color:var(--muted)}
+.wrap{max-width:760px;margin:0 auto;padding:24px 18px 60px}
+.page-title{font-size:1.7rem;color:var(--sumac);margin-bottom:6px}
+.page-sub{color:var(--muted);margin-bottom:22px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin-bottom:20px}
+.card h3{font-family:"IBM Plex Sans Arabic";font-weight:700;font-size:1.1rem;color:var(--sumac);margin-bottom:14px}
+.search-row{display:flex;gap:10px}
+.search-row input{flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-family:inherit;font-size:.98rem;background:var(--paper);text-align:center;letter-spacing:1px}
+.search-row input:focus{outline:2px solid var(--saffron);outline-offset:-1px;border-color:transparent}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:10px;font-family:inherit;font-weight:600;font-size:.96rem;cursor:pointer;border:0;transition:.2s;white-space:nowrap}
+.btn-primary{background:var(--sumac);color:#fff}.btn-primary:hover{background:var(--sumac-deep)}
+.btn-call{background:var(--hail);color:#fff;width:100%;margin-top:14px}
+/* order cards */
+.ocard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;cursor:pointer;transition:.2s}
+.ocard:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.ocard-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ocard-top .num{font-weight:700;color:var(--sumac);font-size:1.05rem}
+.badge{font-size:.78rem;font-weight:600;padding:4px 11px;border-radius:100px}
+.ocard-meta{display:flex;gap:16px;color:var(--muted);font-size:.86rem;flex-wrap:wrap}
+/* status colors */
+.s-new{background:rgba(217,149,43,.18);color:#8a5a12}
+.s-preparing{background:rgba(52,120,200,.16);color:#2b5c96}
+.s-ready_pickup{background:rgba(107,127,79,.18);color:#4d6135}
+.s-out_delivery{background:rgba(52,120,200,.16);color:#2b5c96}
+.s-completed{background:rgba(107,127,79,.22);color:#3d5128}
+.s-cancelled{background:rgba(179,67,46,.16);color:#8f3020}
+/* timeline */
+.timeline{margin:20px 0}
+.tl-step{display:flex;gap:14px;position:relative;padding-bottom:22px}
+.tl-step:last-child{padding-bottom:0}
+.tl-step::before{content:"";position:absolute;inset-inline-start:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.tl-step:last-child::before{display:none}
+.tl-step.done::before{background:var(--hail)}
+.tl-dot{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:.9rem;background:var(--line);color:var(--muted);z-index:1}
+.tl-step.done .tl-dot{background:var(--hail);color:#fff}
+.tl-step.current .tl-dot{background:var(--saffron);color:#3A2408;animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,149,43,.6)}70%{box-shadow:0 0 0 8px rgba(217,149,43,0)}100%{box-shadow:0 0 0 0 rgba(217,149,43,0)}}
+.tl-body{padding-top:5px}
+.tl-body b{font-weight:600}
+.tl-step.pending .tl-body{color:var(--muted)}
+/* cancelled */
+.cancel-box{background:rgba(179,67,46,.08);border:1px solid rgba(179,67,46,.25);border-radius:12px;padding:18px;text-align:center;margin:16px 0}
+.cancel-box .ic{font-size:2rem;margin-bottom:8px}
+.cancel-box b{color:var(--danger);display:block;margin-bottom:4px}
+/* detail items */
+.ditems{margin-top:8px}
+.ditem{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.ditem:last-child{border-bottom:0}
+.ditem .dn{flex:1}
+.ditem .dnote{color:var(--hail);font-size:.8rem;display:block}
+.ditem .dq{color:var(--muted);margin:0 8px}
+.ditem .ds{font-weight:600;color:var(--sumac);white-space:nowrap}
+.dtotal{display:flex;justify-content:space-between;padding-top:12px;margin-top:6px;border-top:2px solid var(--line);font-size:1.15rem;font-weight:700;color:var(--sumac)}
+.dmeta{background:var(--paper);border-radius:10px;padding:12px 14px;margin:14px 0;font-size:.9rem}
+.dmeta div{margin-bottom:4px}
+.dmeta div:last-child{margin-bottom:0}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .e{font-size:2.6rem;margin-bottom:10px}
+.back-btn{background:none;border:0;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.9rem;margin-bottom:14px;padding:4px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:13px 22px;border-radius:12px;font-weight:500;font-size:.92rem;box-shadow:var(--shadow-lg);z-index:200;transition:transform .4s;max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--danger)}
+@media (prefers-reduced-motion:reduce){.spice-bar,.tl-step.current .tl-dot{animation:none}}
+</style>
+</head>
+<body>
+<div class="spice-bar"></div>
+<header>
+  <nav class="nav">
+    <div class="brand"><div class="mark">و</div><div><h1>عطاريات الولاء</h1><small>تتبّع الطلب</small></div></div>
+    <a href="index.html" class="back-link">← الرئيسية</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <!-- عرض القائمة -->
+  <div id="listView">
+    <h2 class="page-title">تتبّع طلبك</h2>
+    <p class="page-sub">تابع حالة طلبك من الاستلام حتى التسليم.</p>
+
+    <div class="card">
+      <h3>🔎 ابحث برقم الطلب</h3>
+      <div class="search-row">
+        <input id="searchNum" placeholder="WL-2026-0001" onkeydown="if(event.key==='Enter')searchOrder()">
+        <button class="btn btn-primary" onclick="searchOrder()">بحث</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📦 طلباتك من هذا الجهاز</h3>
+      <div id="myOrders"></div>
+    </div>
+  </div>
+
+  <!-- عرض التفاصيل -->
+  <div id="detailView" style="display:none">
+    <button class="back-btn" onclick="backToList()">← رجوع</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const firebaseConfig={apiKey:"AIzaSyC7EVNCSl48CQgIC_a8wdC5UG2tKLtNKjQ",authDomain:"garag-system.firebaseapp.com",projectId:"garag-system",storageBucket:"garag-system.firebasestorage.app",messagingSenderId:"330947022055",appId:"1:330947022055:web:d0c9d378e200c7de45a642"};
+const COL_ORDERS="walaa_orders";
+let db=null;try{firebase.initializeApp(firebaseConfig);db=firebase.firestore();}catch(e){console.error(e);}
+const $=s=>document.querySelector(s);
+function toast(m,t=""){const el=$("#toast");el.textContent=m;el.className="toast show "+t;clearTimeout(el._t);el._t=setTimeout(()=>el.className="toast",2800);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function fmt(n){return Math.round(n).toLocaleString("en-US")+" د.ع";}
+function getLS(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+
+const STATUS={
+  new:{label:"جديد",cls:"s-new",icon:"🟡"},
+  preparing:{label:"قيد التجهيز",cls:"s-preparing",icon:"🔵"},
+  ready_pickup:{label:"جاهز للاستلام",cls:"s-ready_pickup",icon:"📦"},
+  out_delivery:{label:"قيد التوصيل",cls:"s-out_delivery",icon:"🚚"},
+  completed:{label:"مكتمل",cls:"s-completed",icon:"✅"},
+  cancelled:{label:"ملغي",cls:"s-cancelled",icon:"❌"}
+};
+function fdate(ts){if(!ts)return"";try{const d=ts.toDate?ts.toDate():new Date(ts);return d.toLocaleString("ar-IQ",{timeZone:"Asia/Baghdad",dateStyle:"medium",timeStyle:"short"});}catch(e){return"";}}
+
+/* طلبات هذا الجهاز */
+async function loadMine(){
+  const box=$("#myOrders");
+  const nums=getLS("walaa_my_orders")||[];
+  if(!nums.length){box.innerHTML=`<div class="empty"><div class="e">📭</div>لا توجد طلبات من هذا الجهاز بعد.</div>`;return;}
+  box.innerHTML=`<div class="empty">جارٍ التحميل…</div>`;
+  const cards=[];
+  for(const n of nums){
+    try{const snap=await db.collection(COL_ORDERS).doc(n).get();if(snap.exists)cards.push(snap.data());}catch(e){console.error(e);}
+  }
+  if(!cards.length){box.innerHTML=`<div class="empty"><div class="e">📭</div>تعذّر جلب الطلبات.</div>`;return;}
+  box.innerHTML=cards.map(o=>orderCardHtml(o)).join("");
+}
+function orderCardHtml(o){
+  const st=STATUS[o.status]||STATUS.new;
+  return `<div class="ocard" onclick='showDetail("${esc(o.orderNumber)}")'>
+    <div class="ocard-top">
+      <span class="num">${esc(o.orderNumber)}</span>
+      <span class="badge ${st.cls}">${st.icon} ${st.label}</span>
+    </div>
+    <div class="ocard-meta">
+      <span>📅 ${fdate(o.createdAt)}</span>
+      <span>🧺 ${o.itemsCount} مواد</span>
+      <span>💰 ${fmt(o.total)}</span>
+    </div>
+  </div>`;
+}
+
+async function searchOrder(){
+  const num=$("#searchNum").value.trim().toUpperCase();
+  if(!num){toast("أدخل رقم الطلب","err");return;}
+  try{
+    const snap=await db.collection(COL_ORDERS).doc(num).get();
+    if(!snap.exists){toast("لم نجد طلباً بهذا الرقم — تأكد من الرقم أو اتصل بنا","err");return;}
+    showDetail(num,snap.data());
+  }catch(e){console.error(e);toast("تعذّر البحث — حاول مجدداً","err");}
+}
+
+async function showDetail(num,data){
+  let o=data;
+  if(!o){try{const snap=await db.collection(COL_ORDERS).doc(num).get();if(!snap.exists){toast("لم نجد الطلب","err");return;}o=snap.data();}catch(e){toast("تعذّر جلب الطلب","err");return;}}
+  $("#listView").style.display="none";
+  $("#detailView").style.display="block";
+  window.scrollTo(0,0);
+
+  const st=STATUS[o.status]||STATUS.new;
+  const isDelivery=o.deliveryMethod==="delivery";
+  // مسار الحالات حسب الطريقة
+  const flow=isDelivery?["new","preparing","out_delivery","completed"]:["new","preparing","ready_pickup","completed"];
+  const flowLabels=isDelivery?["تم استلام الطلب","قيد التجهيز في المعمل","قيد التوصيل إليك","تم التسليم"]:["تم استلام الطلب","قيد التجهيز في المعمل","جاهز للاستلام من المحل","تم الاستلام"];
+
+  let timelineHtml="";
+  if(o.status==="cancelled"){
+    timelineHtml=`<div class="cancel-box"><div class="ic">❌</div><b>هذا الطلب ملغي</b><span>للاستفسار يرجى الاتصال بنا</span></div>`;
+  }else{
+    const curIdx=flow.indexOf(o.status);
+    timelineHtml=`<div class="timeline">`+flow.map((s,idx)=>{
+      let cls="pending";if(idx<curIdx)cls="done";else if(idx===curIdx)cls="current";
+      const icon=idx<curIdx?"✓":(idx===curIdx?(STATUS[s].icon):"○");
+      return `<div class="tl-step ${cls}"><div class="tl-dot">${icon}</div><div class="tl-body"><b>${flowLabels[idx]}</b></div></div>`;
+    }).join("")+`</div>`;
+  }
+
+  const itemsHtml=o.items.map(i=>`
+    <div class="ditem">
+      <div class="dn">${esc(i.name)}${i.note?`<span class="dnote">📝 ${esc(i.note)}</span>`:""}</div>
+      <span class="dq">${i.qty} ${esc(i.unit||"")}</span>
+      <span class="ds">${fmt(i.subtotal)}</span>
+    </div>`).join("");
+
+  const metaHtml=isDelivery
+    ? `<div class="dmeta"><div>🚚 <b>توصيل</b> — ${esc(o.area||"")}</div>${o.address?`<div>📍 ${esc(o.address)}</div>`:""}<div>💵 الدفع كاش عند الاستلام</div></div>`
+    : `<div class="dmeta"><div>🏪 <b>استلام ذاتي</b> — الوقت المفضل: ${esc(o.pickupTime||"")}</div><div>📍 الكرادة داخل، قرب مستشفى عبد المجيد</div><div>💵 الدفع كاش عند الاستلام</div></div>`;
+
+  $("#detailContent").innerHTML=`
+    <div class="card">
+      <div class="ocard-top" style="margin-bottom:14px">
+        <span class="num" style="font-size:1.3rem">${esc(o.orderNumber)}</span>
+        <span class="badge ${st.cls}">${st.icon} ${st.label}</span>
+      </div>
+      <div style="color:var(--muted);font-size:.86rem">📅 ${fdate(o.createdAt)}</div>
+      ${timelineHtml}
+      <h3 style="margin-top:8px">🧺 تفاصيل الطلب</h3>
+      <div class="ditems">${itemsHtml}</div>
+      <div class="dtotal"><span>الإجمالي</span><span>${fmt(o.total)}</span></div>
+      ${metaHtml}
+      <a href="tel:07838113313" class="btn btn-call">📞 اتصل بالمحل</a>
+    </div>`;
+}
+function backToList(){$("#detailView").style.display="none";$("#listView").style.display="block";}
+
+loadMine();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.log("sw skip",e)));}</script>
+</body>
+</html>

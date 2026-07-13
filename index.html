@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7E2A33">
+<link rel="manifest" href="manifest.json">
+<title>عطاريات الولاء — بهارات الجملة | الكرادة، بغداد</title>
+<meta name="description" content="عطاريات الولاء، اولاد الحاج محمد حسن النجفي — معمل ومحل جملة للبهارات والأعشاب والخلطات في قلب الكرادة ببغداد.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Firebase SDK (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<style>
+:root{
+  --sumac:#7E2A33; --sumac-deep:#5E1D25; --saffron:#D9952B; --kurkum:#C9A227;
+  --hail:#6B7F4F; --paper:#FAF5EC; --surface:#FFFFFF; --ink:#2B1B16;
+  --muted:#8A776A; --line:#EADFCD; --danger:#B3432E;
+  --shadow:0 6px 22px rgba(94,29,37,.08); --shadow-lg:0 18px 44px rgba(94,29,37,.16);
+  --r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"IBM Plex Sans Arabic",sans-serif;background:var(--paper);color:var(--ink);
+  line-height:1.7;overflow-x:hidden;
+}
+h1,h2,h3,.ruqaa{font-family:"Aref Ruqaa",serif}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+
+/* ملاحظة للمالك: القيم الحساسة كلها هنا بمكان واحد للتعديل السريع */
+
+/* ============ شريط البهارات المميز ============ */
+.spice-bar{height:6px;width:100%;
+  background:linear-gradient(90deg,var(--sumac) 0%,var(--saffron) 38%,var(--kurkum) 62%,var(--hail) 100%);
+  background-size:200% 100%;animation:flow 9s ease-in-out infinite;}
+@keyframes flow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+/* ============ شريط الإعلان ============ */
+.ann{background:var(--saffron);color:#3A2408;text-align:center;
+  padding:9px 44px 9px 16px;font-weight:600;font-size:.92rem;position:relative;display:none}
+.ann.show{display:block}
+.ann button{position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);
+  background:rgba(0,0,0,.12);border:0;width:26px;height:26px;border-radius:50%;
+  color:#3A2408;cursor:pointer;font-size:1rem;line-height:1}
+
+/* ============ الهيدر ============ */
+header{position:sticky;top:0;z-index:50;background:rgba(250,245,236,.92);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{max-width:1160px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;
+  justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:11px}
+.brand .mark{width:46px;height:46px;border-radius:12px;flex:none;
+  background:radial-gradient(circle at 32% 28%,var(--saffron),var(--sumac) 78%);
+  display:grid;place-items:center;color:#fff;font-family:"Aref Ruqaa";font-size:1.5rem;
+  box-shadow:0 4px 12px rgba(126,42,51,.3)}
+.brand h1{font-size:1.32rem;line-height:1.1;color:var(--sumac)}
+.brand small{font-size:.68rem;color:var(--muted);font-family:"IBM Plex Sans Arabic";font-weight:500}
+.nav-links{display:flex;gap:26px;align-items:center}
+.nav-links a{font-weight:500;font-size:.95rem;position:relative;padding:4px 0;color:var(--ink)}
+.nav-links a::after{content:"";position:absolute;bottom:0;inset-inline-start:0;width:0;height:2px;
+  background:var(--saffron);transition:width .28s}
+.nav-links a:hover::after{width:100%}
+.burger{display:none;background:none;border:0;cursor:pointer;flex-direction:column;gap:5px;padding:6px}
+.burger span{width:24px;height:2px;background:var(--sumac);transition:.3s}
+
+/* شريط "مسجّل باسم" */
+.shop-tag{background:var(--sumac);color:#fff;text-align:center;padding:7px 16px;
+  font-size:.86rem;font-weight:500;display:none}
+.shop-tag.show{display:block}
+.shop-tag b{color:var(--saffron)}
+
+/* ============ الهيرو ============ */
+.hero{position:relative;overflow:hidden;background:
+  radial-gradient(ellipse 120% 90% at 78% -8%,rgba(217,149,43,.22),transparent 55%),
+  linear-gradient(155deg,var(--sumac-deep) 0%,var(--sumac) 62%,#8f3540 100%);
+  color:#fff;padding:clamp(56px,10vw,110px) 20px clamp(70px,11vw,130px)}
+.hero-inner{max-width:1160px;margin:0 auto;position:relative;z-index:2}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.22);padding:6px 15px;border-radius:100px;
+  font-size:.82rem;font-weight:500;margin-bottom:22px;backdrop-filter:blur(4px)}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--saffron);
+  box-shadow:0 0 0 0 rgba(217,149,43,.7);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,149,43,.6)}70%{box-shadow:0 0 0 9px rgba(217,149,43,0)}100%{box-shadow:0 0 0 0 rgba(217,149,43,0)}}
+.hero h2{font-size:clamp(2.1rem,6vw,3.9rem);line-height:1.16;margin-bottom:20px;max-width:16ch;
+  text-shadow:0 2px 20px rgba(0,0,0,.15)}
+.hero h2 .hl{color:var(--saffron)}
+.hero p{font-size:clamp(1rem,2.4vw,1.22rem);max-width:52ch;color:rgba(255,255,255,.9);margin-bottom:34px}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 26px;border-radius:12px;
+  font-family:inherit;font-weight:600;font-size:1rem;cursor:pointer;border:0;transition:transform .2s,box-shadow .2s,background .2s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--saffron);color:#3A2408;box-shadow:0 8px 22px rgba(217,149,43,.35)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(217,149,43,.5)}
+.btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.32)}
+.btn-ghost:hover{background:rgba(255,255,255,.2)}
+/* بهارات متطايرة بالخلفية */
+.floaties{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.floaty{position:absolute;border-radius:50%;opacity:.5;filter:blur(.3px);animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(30px) rotate(0);opacity:0}
+  15%{opacity:.5}85%{opacity:.4}100%{transform:translateY(-120px) rotate(160deg);opacity:0}}
+.hero-wave{position:absolute;bottom:-1px;left:0;width:100%;line-height:0;z-index:2}
+.hero-wave svg{width:100%;height:auto;display:block}
+
+/* ============ عام للأقسام ============ */
+section.block{max-width:1160px;margin:0 auto;padding:clamp(50px,8vw,84px) 20px}
+.sec-head{text-align:center;max-width:60ch;margin:0 auto clamp(34px,5vw,52px)}
+.sec-head .kicker{color:var(--saffron);font-weight:700;font-size:.86rem;letter-spacing:.08em;
+  text-transform:uppercase;margin-bottom:8px}
+.sec-head h3{font-size:clamp(1.7rem,4vw,2.5rem);color:var(--sumac);margin-bottom:12px}
+.sec-head p{color:var(--muted);font-size:1.04rem}
+
+/* reveal on scroll */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .spice-bar,.floaty,.eyebrow .dot{animation:none}
+  html{scroll-behavior:auto}
+}
+
+/* ============ شبكة المنتجات ============ */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:20px}
+.pcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--shadow);transition:transform .28s,box-shadow .28s}
+.pcard:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg)}
+.pcard .imgwrap{aspect-ratio:1;background:linear-gradient(135deg,#f0e6d4,#e6d9c0);overflow:hidden;position:relative}
+.pcard .imgwrap img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.pcard:hover .imgwrap img{transform:scale(1.07)}
+.pcard .noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:2.6rem;opacity:.5}
+.pcard .body{padding:14px 15px 16px}
+.pcard .cat{display:inline-block;background:rgba(217,149,43,.16);color:#8a5a12;
+  font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:100px;margin-bottom:8px}
+.pcard h4{font-family:"IBM Plex Sans Arabic";font-weight:600;font-size:1.04rem;margin-bottom:9px}
+.pcard .price-lock{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.86rem;font-weight:500}
+/* skeleton */
+.skel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.skel .imgwrap{aspect-ratio:1;background:linear-gradient(100deg,#efe6d6 30%,#f7f0e4 50%,#efe6d6 70%);
+  background-size:200% 100%;animation:shine 1.3s infinite}
+.skel .l{height:12px;margin:12px 15px;border-radius:6px;
+  background:linear-gradient(100deg,#efe6d6 30%,#f7f0e4 50%,#efe6d6 70%);background-size:200% 100%;animation:shine 1.3s infinite}
+.skel .l.s{width:45%}
+@keyframes shine{0%{background-position:180% 0}100%{background-position:-180% 0}}
+.grid-cta{text-align:center;margin-top:40px}
+
+/* ============ قصتنا ============ */
+.story{background:linear-gradient(180deg,transparent,rgba(217,149,43,.05))}
+.story-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center;max-width:1160px;margin:0 auto;padding:0 20px}
+.story-text h3{font-size:clamp(1.7rem,4vw,2.5rem);color:var(--sumac);margin-bottom:18px}
+.story-text p{color:#4a382f;margin-bottom:16px;font-size:1.06rem}
+.trust{display:flex;flex-direction:column;gap:16px;margin-top:26px}
+.trust-item{display:flex;gap:14px;align-items:flex-start}
+.trust-item .ic{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;
+  font-size:1.35rem;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.trust-item b{display:block;font-weight:600;font-size:1.02rem}
+.trust-item span{color:var(--muted);font-size:.92rem}
+.story-visual{aspect-ratio:4/5;border-radius:20px;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,var(--sumac),var(--sumac-deep));box-shadow:var(--shadow-lg);
+  display:grid;place-items:center;color:rgba(255,255,255,.9);text-align:center;padding:30px}
+.story-visual .big{font-family:"Aref Ruqaa";font-size:3.4rem;line-height:1.2;margin-bottom:10px}
+.story-visual .est{position:absolute;top:18px;inset-inline-end:18px;border:1px solid rgba(255,255,255,.3);
+  padding:5px 12px;border-radius:100px;font-size:.78rem}
+.story-visual .jars{font-size:3rem;letter-spacing:6px;margin-top:14px;opacity:.85}
+
+/* ============ تواصل ============ */
+.contact-wrap{display:grid;grid-template-columns:1fr 1fr;gap:26px;max-width:1000px;margin:0 auto}
+.ccard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:28px;box-shadow:var(--shadow)}
+.ccard h4{font-family:"IBM Plex Sans Arabic";font-weight:700;font-size:1.2rem;margin-bottom:16px;color:var(--sumac)}
+.crow{display:flex;gap:12px;align-items:center;margin-bottom:14px;font-size:.98rem}
+.crow .ic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;
+  background:rgba(126,42,51,.08);font-size:1.1rem}
+.contact-btns{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.btn-wa{background:#25D366;color:#fff;justify-content:center}
+.btn-wa:hover{background:#1eb658;transform:translateY(-2px)}
+.btn-ig{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;justify-content:center}
+.btn-ig:hover{transform:translateY(-2px)}
+.btn-call{background:var(--sumac);color:#fff;justify-content:center}
+.btn-call:hover{background:var(--sumac-deep);transform:translateY(-2px)}
+
+/* ============ فوتر ============ */
+footer{background:var(--sumac-deep);color:rgba(255,255,255,.85);margin-top:20px}
+.foot-in{max-width:1160px;margin:0 auto;padding:44px 20px 28px;display:grid;
+  grid-template-columns:1.4fr 1fr 1fr;gap:30px}
+.foot-in h5{font-family:"Aref Ruqaa";font-size:1.5rem;color:#fff;margin-bottom:10px}
+.foot-in p{font-size:.9rem;color:rgba(255,255,255,.7)}
+.foot-col b{color:#fff;display:block;margin-bottom:12px;font-size:.98rem}
+.foot-col a{display:block;padding:5px 0;font-size:.92rem;color:rgba(255,255,255,.75);transition:color .2s}
+.foot-col a:hover{color:var(--saffron)}
+.copy{text-align:center;padding:16px;border-top:1px solid rgba(255,255,255,.12);font-size:.84rem;color:rgba(255,255,255,.6)}
+
+/* ============ toast ============ */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);
+  background:var(--ink);color:#fff;padding:13px 22px;border-radius:12px;font-weight:500;font-size:.94rem;
+  box-shadow:var(--shadow-lg);z-index:200;transition:transform .4s cubic-bezier(.2,1.2,.3,1);max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:var(--hail)}
+.toast.err{background:var(--danger)}
+
+/* ============ modal ============ */
+.modal{position:fixed;inset:0;background:rgba(43,27,22,.6);backdrop-filter:blur(3px);
+  display:none;place-items:center;z-index:150;padding:20px}
+.modal.show{display:grid}
+.modal-box{background:var(--surface);border-radius:18px;max-width:420px;width:100%;padding:32px 28px;
+  text-align:center;box-shadow:var(--shadow-lg);animation:pop .35s cubic-bezier(.2,1.2,.3,1)}
+@keyframes pop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+.modal-box .emoji{font-size:2.8rem;margin-bottom:12px}
+.modal-box h3{color:var(--sumac);font-size:1.4rem;margin-bottom:10px}
+.modal-box p{color:var(--muted);margin-bottom:22px}
+.modal-box .btn{width:100%;justify-content:center;margin-bottom:10px}
+
+/* ============ responsive ============ */
+@media(max-width:860px){
+  .story-wrap{grid-template-columns:1fr;gap:30px}
+  .story-visual{aspect-ratio:16/10;order:-1}
+  .contact-wrap{grid-template-columns:1fr}
+  .foot-in{grid-template-columns:1fr;gap:22px;text-align:center}
+  .foot-col a{text-align:center}
+}
+@media(max-width:640px){
+  .nav-links{position:fixed;inset:0 0 0 auto;width:76%;max-width:300px;background:var(--paper);
+    flex-direction:column;justify-content:flex-start;padding:80px 26px;gap:6px;
+    transform:translateX(100%);transition:transform .32s;box-shadow:-8px 0 30px rgba(0,0,0,.12);align-items:stretch}
+  .nav-links.open{transform:translateX(0)}
+  .nav-links a{padding:14px 6px;border-bottom:1px solid var(--line);font-size:1.05rem}
+  .burger{display:flex}
+  .hero-cta{flex-direction:column}
+  .hero-cta .btn{width:100%;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<div class="spice-bar"></div>
+
+<!-- شريط الإعلان -->
+<div class="ann" id="ann">
+  <span id="annText"></span>
+  <button onclick="closeAnn()" aria-label="إغلاق">✕</button>
+</div>
+
+<!-- شريط مسجّل باسم -->
+<div class="shop-tag" id="shopTag">مسجّل باسم: <b id="shopTagName"></b> 🌿</div>
+
+<!-- الهيدر -->
+<header>
+  <nav class="nav">
+    <div class="brand">
+      <div class="mark">و</div>
+      <div>
+        <h1>عطاريات الولاء</h1>
+        <small>اولاد الحاج محمد حسن النجفي</small>
+      </div>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <a href="#products" onclick="closeMenu()">المنتجات</a>
+      <a href="#story" onclick="closeMenu()">من نحن</a>
+      <a href="#contact" onclick="closeMenu()">تواصل معنا</a>
+    </div>
+    <button class="burger" id="burger" onclick="toggleMenu()" aria-label="القائمة">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+</header>
+
+<!-- الهيرو -->
+<section class="hero">
+  <div class="floaties" id="floaties"></div>
+  <div class="hero-inner">
+    <span class="eyebrow"><span class="dot"></span> في قلب الكرادة منذ عقود</span>
+    <h2>بهارات تُطحن بحبّ<br>وتُباع <span class="hl">بأمانة</span></h2>
+    <p>معمل ومحل جملة يجهّز محلات بغداد بأجود البهارات والأعشاب وخلطات الولاء الخاصة — طحن يومي طازج وأسعار جملة عادلة.</p>
+    <div class="hero-cta">
+      <a href="#products" class="btn btn-primary">تصفّح منتجاتنا</a>
+      <a href="#" id="ctaCode" class="btn btn-ghost">اطلب كود الجملة</a>
+    </div>
+  </div>
+  <div class="hero-wave">
+    <svg viewBox="0 0 1440 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,64 C240,90 480,90 720,64 C960,38 1200,38 1440,64 L1440,90 L0,90 Z" fill="#FAF5EC"/>
+    </svg>
+  </div>
+</section>
+
+<!-- المنتجات -->
+<section class="block" id="products">
+  <div class="sec-head reveal">
+    <div class="kicker">من رفوفنا</div>
+    <h3>لمحة من منتجاتنا</h3>
+    <p>عيّنة مما نجهّز به المحلات. الأسعار الكاملة متاحة للمحلات المسجّلة عبر كود الجملة الخاص.</p>
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+  <div class="grid-cta reveal">
+    <a href="#" id="fullListBtn" class="btn btn-primary">شاهد القائمة الكاملة بالأسعار ←</a>
+  </div>
+</section>
+
+<!-- قصتنا -->
+<section class="story" id="story">
+  <div class="block" style="padding-top:clamp(50px,8vw,84px)">
+    <div class="story-wrap">
+      <div class="story-text reveal">
+        <div class="kicker" style="color:var(--saffron);font-weight:700;font-size:.86rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px">حكايتنا</div>
+        <h3>إرثٌ من الطِيب والثقة</h3>
+        <p>بدأت عطاريات الولاء على يد الحاج محمد حسن النجفي، ومن بعده أولاده، بقاعدة واحدة لم تتغيّر: بهار طازج، وميزان أمين، وكلمة تُحترم. اليوم يطحن معملنا ويخلط بإشراف مباشر من العائلة، لتصل موادنا إلى رفوف محلات بغداد بنفس الجودة التي نضعها لعائلتنا.</p>
+        <p>نعرف أن صاحب المحل يشتري ثقةً قبل أن يشتري بضاعة — ولهذا نبني علاقتنا معك على الوضوح: أسعار معلنة، وجودة ثابتة، وتوصيل تعتمد عليه.</p>
+        <div class="trust">
+          <div class="trust-item">
+            <div class="ic">🌾</div>
+            <div><b>طحن يومي طازج</b><span>نطحن على دفعات قريبة حتى تصلك النكهة بكامل قوتها</span></div>
+          </div>
+          <div class="trust-item">
+            <div class="ic">⚖️</div>
+            <div><b>أسعار جملة عادلة</b><span>تسعير واضح للمحلات مع خصومات خاصة للزبائن الدائمين</span></div>
+          </div>
+          <div class="trust-item">
+            <div class="ic">🚚</div>
+            <div><b>توصيل أو استلام</b><span>نوصل داخل بغداد، أو استلم طلبك بنفسك من المحل في الكرادة</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="story-visual reveal">
+        <span class="est">تأسّست منذ عقود</span>
+        <div>
+          <div class="big">عطاريات<br>الولاء</div>
+          <div class="jars">🫙 🌿 🫙</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- تواصل -->
+<section class="block" id="contact">
+  <div class="sec-head reveal">
+    <div class="kicker">قريبون منك</div>
+    <h3>تواصل معنا</h3>
+    <p>لطلب كود الجملة أو أي استفسار — نحن بانتظارك.</p>
+  </div>
+  <div class="contact-wrap">
+    <div class="ccard reveal">
+      <h4>معلومات المحل</h4>
+      <div class="crow"><div class="ic">📍</div><div>بغداد — الكرادة داخل، قرب مستشفى عبد المجيد</div></div>
+      <div class="crow"><div class="ic">📞</div><div><a href="tel:07838113313">0783 811 3313</a></div></div>
+      <div class="crow"><div class="ic">💵</div><div>الدفع كاش عند الاستلام</div></div>
+      <div class="crow"><div class="ic">🕐</div><div>يومياً عدا الجمعة</div></div>
+    </div>
+    <div class="ccard reveal">
+      <h4>اطلب كود الجملة</h4>
+      <p style="color:var(--muted);font-size:.94rem;margin-bottom:6px">صاحب محل عطارية؟ تواصل معنا واستلم رابط دخولك الخاص خلال دقائق لتتصفّح الأسعار وتحجز مباشرة.</p>
+      <div class="contact-btns">
+        <a href="#" id="waMain" class="btn btn-wa">💬 تواصل واتساب</a>
+        <a href="https://instagram.com/al_walaa_spices" target="_blank" rel="noopener" class="btn btn-ig">📷 إنستغرام</a>
+        <a href="tel:07838113313" class="btn btn-call">📞 اتصل بنا</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- فوتر -->
+<footer>
+  <div class="foot-in">
+    <div class="foot-col">
+      <h5>عطاريات الولاء</h5>
+      <p>اولاد الحاج محمد حسن النجفي — معمل ومحل جملة للبهارات والأعشاب والخلطات في قلب الكرادة، بغداد.</p>
+    </div>
+    <div class="foot-col">
+      <b>روابط سريعة</b>
+      <a href="#products">المنتجات</a>
+      <a href="#story">من نحن</a>
+      <a href="#contact">تواصل معنا</a>
+    </div>
+    <div class="foot-col">
+      <b>تواصل</b>
+      <a href="tel:07838113313">0783 811 3313</a>
+      <a href="https://instagram.com/al_walaa_spices" target="_blank" rel="noopener">إنستغرام</a>
+      <a href="#" id="waFoot">واتساب</a>
+    </div>
+  </div>
+  <div class="copy">© عطاريات الولاء 2026 — جميع الحقوق محفوظة</div>
+</footer>
+
+<!-- toast + modal -->
+<div class="toast" id="toast"></div>
+<div class="modal" id="codeModal">
+  <div class="modal-box">
+    <div class="emoji">🔒</div>
+    <h3>الأسعار خاصة بالمحلات</h3>
+    <p>قائمة الأسعار الكاملة والحجز متاحان لمحلات الجملة المسجّلة. تواصل معنا واتساب لاستلام رابط دخولك الخاص خلال دقائق.</p>
+    <a href="#" id="modalWa" class="btn btn-wa">💬 اطلب كود الجملة</a>
+    <button class="btn btn-ghost" style="background:var(--paper);color:var(--ink);border:1px solid var(--line)" onclick="hideModal()">أغلق</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════ الإعدادات (عدّلها هنا فقط) ═══════════════════════ */
+const firebaseConfig = {
+  apiKey: "AIzaSyC7EVNCSl48CQgIC_a8wdC5UG2tKLtNKjQ",
+  authDomain: "garag-system.firebaseapp.com",
+  projectId: "garag-system",
+  storageBucket: "garag-system.firebasestorage.app",
+  messagingSenderId: "330947022055",
+  appId: "1:330947022055:web:d0c9d378e200c7de45a642"
+};
+const WHATSAPP_NUMBER = "9647838113313";     // رقم واتساب المحل بصيغة دولية
+const COL_PRODUCTS = "walaa_products";        // اسم خاص لتجنّب التشابك
+const COL_SHOPS    = "walaa_shops";
+const DOC_ANN      = "walaa_settings/announcement";
+
+/* ═══════════════════════ تهيئة Firebase ═══════════════════════ */
+let db=null;
+try{ firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }
+catch(e){ console.error("Firebase init failed",e); }
+
+/* ═══════════════════════ أدوات ═══════════════════════ */
+const $=s=>document.querySelector(s);
+function toast(msg,type=""){const t=$("#toast");t.textContent=msg;t.className="toast show "+type;
+  clearTimeout(t._t);t._t=setTimeout(()=>t.className="toast",2800);}
+function waLink(text){return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;}
+
+/* روابط واتساب */
+const waMsg="السلام عليكم، صاحب محل عطارية وأرغب بالحصول على كود الجملة لتصفح الأسعار والحجز من موقعكم.";
+["#waMain","#waFoot","#ctaCode","#modalWa"].forEach(sel=>{const el=$(sel);if(el)el.href=waLink(waMsg);});
+
+/* القائمة الجوّالة */
+function toggleMenu(){$("#navLinks").classList.toggle("open");$("#burger").classList.toggle("active");}
+function closeMenu(){$("#navLinks").classList.remove("open");}
+
+/* ═══════════════════════ كود الدعوة ═══════════════════════ */
+function getShop(){try{return JSON.parse(localStorage.getItem("walaa_shop"));}catch(e){return null;}}
+async function handleInvite(){
+  const params=new URLSearchParams(location.search);
+  const code=params.get("code");
+  if(code&&db){
+    try{
+      const snap=await db.collection(COL_SHOPS).doc(code.trim()).get();
+      if(snap.exists&&snap.data().active){
+        const d=snap.data();
+        localStorage.setItem("walaa_shop",JSON.stringify({code:code.trim(),name:d.name,discount:d.discount||0}));
+        history.replaceState({},"",location.pathname);
+        toast("أهلاً بك، "+d.name+" 🌿","ok");
+      }else{
+        localStorage.removeItem("walaa_shop");
+        toast("الرمز غير صالح — تواصل معنا واتساب","err");
+      }
+    }catch(e){console.error(e);}
+  }
+  renderShopState();
+}
+function renderShopState(){
+  const shop=getShop();
+  const tag=$("#shopTag"),cta=$("#ctaCode");
+  if(shop){
+    $("#shopTagName").textContent=shop.name;
+    tag.classList.add("show");
+    cta.textContent="ادخل لقسم الأسعار والطلب ←";
+    cta.href="products.html";
+    cta.onclick=null;
+    $("#fullListBtn").onclick=e=>{e.preventDefault();location.href="products.html";};
+  }else{
+    $("#fullListBtn").onclick=e=>{e.preventDefault();showModal();};
+    cta.onclick=e=>{/* يفتح واتساب عادةً */};
+  }
+}
+
+/* modal */
+function showModal(){$("#codeModal").classList.add("show");}
+function hideModal(){$("#codeModal").classList.remove("show");}
+$("#codeModal").addEventListener("click",e=>{if(e.target.id==="codeModal")hideModal();});
+
+/* ═══════════════════════ الإعلان ═══════════════════════ */
+async function loadAnnouncement(){
+  if(!db)return;
+  if(sessionStorage.getItem("annClosed"))return;
+  try{
+    const [c,i]=DOC_ANN.split("/");
+    const snap=await db.collection(c).doc(i).get();
+    if(snap.exists&&snap.data().active&&snap.data().text){
+      $("#annText").textContent=snap.data().text;
+      $("#ann").classList.add("show");
+    }
+  }catch(e){console.error(e);}
+}
+function closeAnn(){$("#ann").classList.remove("show");sessionStorage.setItem("annClosed","1");}
+
+/* ═══════════════════════ المنتجات ═══════════════════════ */
+function skeletons(n){let h="";for(let i=0;i<n;i++)h+=`<div class="skel"><div class="imgwrap"></div><div class="l"></div><div class="l s"></div></div>`;return h;}
+async function loadProducts(){
+  const grid=$("#pgrid");
+  grid.innerHTML=skeletons(8);
+  if(!db){grid.innerHTML=`<p style="grid-column:1/-1;text-align:center;color:var(--muted)">تعذّر الاتصال بقاعدة البيانات.</p>`;return;}
+  try{
+    let q=db.collection(COL_PRODUCTS).where("available","==",true);
+    const snap=await q.get();
+    let items=[];snap.forEach(d=>items.push(d.data()));
+    items.sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
+    items=items.slice(0,8);
+    if(!items.length){grid.innerHTML=`<p style="grid-column:1/-1;text-align:center;color:var(--muted)">سيتم عرض المنتجات قريباً 🌿</p>`;return;}
+    grid.innerHTML=items.map(p=>`
+      <div class="pcard reveal">
+        <div class="imgwrap">
+          ${p.imageUrl?`<img src="${p.imageUrl}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="noimg" style="display:none">🌿</div>`:`<div class="noimg">🌿</div>`}
+        </div>
+        <div class="body">
+          ${p.category?`<span class="cat">${esc(p.category)}</span>`:""}
+          <h4>${esc(p.name)}</h4>
+          <div class="price-lock">🔒 سعر الجملة للمحلات المسجّلة</div>
+        </div>
+      </div>`).join("");
+    observeReveal();
+  }catch(e){
+    console.error(e);
+    grid.innerHTML=`<p style="grid-column:1/-1;text-align:center;color:var(--muted)">تعذّر تحميل المنتجات حالياً.</p>`;
+  }
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ═══════════════════════ reveal on scroll ═══════════════════════ */
+let _io;
+function observeReveal(){
+  if(!("IntersectionObserver"in window)){document.querySelectorAll(".reveal").forEach(el=>el.classList.add("in"));return;}
+  if(!_io)_io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");_io.unobserve(e.target);}}),{threshold:.12});
+  document.querySelectorAll(".reveal:not(.in)").forEach(el=>_io.observe(el));
+}
+
+/* ═══════════════════════ بهارات متطايرة ═══════════════════════ */
+function spawnFloaties(){
+  if(window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+  const box=$("#floaties");const colors=["#D9952B","#C9A227","#E8C46A","#B8863A"];
+  for(let i=0;i<14;i++){
+    const f=document.createElement("div");f.className="floaty";
+    const s=4+Math.random()*8;
+    f.style.width=f.style.height=s+"px";
+    f.style.left=Math.random()*100+"%";
+    f.style.bottom="-20px";
+    f.style.background=colors[i%colors.length];
+    f.style.animationDuration=(7+Math.random()*8)+"s";
+    f.style.animationDelay=(Math.random()*8)+"s";
+    box.appendChild(f);
+  }
+}
+
+/* ═══════════════════════ init ═══════════════════════ */
+handleInvite();
+loadAnnouncement();
+loadProducts();
+observeReveal();
+spawnFloaties();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.log("sw skip",e)));}</script>
+</body>
+</html>
